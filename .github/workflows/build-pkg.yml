@@ -33,11 +33,20 @@ jobs:
           docker run --rm \
             --user 0 \
             -e OO_PS4_TOOLCHAIN=/opt/openorbis \
+            -e HOST_UID="$(id -u)" \
+            -e HOST_GID="$(id -g)" \
             -v "$PWD:/workspace" \
             -v "$RUNNER_TEMP/openorbis:/opt/openorbis:ro" \
             -w /workspace \
             openorbisofficial/toolchain:latest \
-            bash -lc 'apt-get update -qq && apt-get install -y -qq python3 && make package'
+            bash -lc '
+              build_status=0
+              apt-get update -qq && apt-get install -y -qq python3 && make package || build_status=$?
+              for path in build dist sce_sys eboot.bin; do
+                if [ -e "$path" ]; then chown -R "$HOST_UID:$HOST_GID" "$path" || exit 1; fi
+              done
+              exit "$build_status"
+            '
 
       - name: Host syntax check
         if: always()
