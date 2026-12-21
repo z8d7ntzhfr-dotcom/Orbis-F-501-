@@ -14,14 +14,14 @@ def main():
     args = parser.parse_args()
 
     entries = [
-        ("APP_TYPE", 0x0004, 4, b"\x01\0\0\0"),
-        ("APP_VER", 0x0004, 8, b"01.00\0"),
-        ("ATTRIBUTE", 0x0004, 4, b"\0\0\0\0"),
-        ("CATEGORY", 0x0004, 4, b"gd\0"),
-        ("CONTENT_ID", 0x0004, 48, b"EP9000-ORBF00501_00-ORBISF501000000\0"),
-        ("TITLE", 0x0002, 128, b"Orbis F-501\0"),
-        ("TITLE_ID", 0x0004, 16, b"ORBF00501\0"),
-        ("VERSION", 0x0004, 8, b"01.00\0"),
+        ("APP_TYPE", 0x0404, 4, b"\x01\0\0\0"),
+        ("APP_VER", 0x0204, 8, b"01.00\0"),
+        ("ATTRIBUTE", 0x0404, 4, b"\0\0\0\0"),
+        ("CATEGORY", 0x0204, 4, b"gd\0"),
+        ("CONTENT_ID", 0x0204, 48, b"EP9000-ORBF00501_00-ORBISF5010000000\0"),
+        ("TITLE", 0x0204, 128, b"Orbis F-501\0"),
+        ("TITLE_ID", 0x0204, 16, b"ORBF00501\0"),
+        ("VERSION", 0x0204, 8, b"01.00\0"),
     ]
 
     key_table = bytearray()
@@ -58,7 +58,7 @@ def main():
                 fmt,
                 len(raw),
                 max_size,
-                data_table_offset + data_table_offsets[name],
+                data_table_offsets[name],
             )
         )
 

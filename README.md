@@ -52,12 +52,12 @@ dist/Orbis-F-501/
 
 - `Makefile`, `README.md`
 - `src/main.c`
-- `scripts/create_param_sfo.py`, `scripts/generate_icon.py`, `scripts/validate_assets.py`
+- `scripts/create_param_sfo.py`, `scripts/ensure_gp4_dirs.py`, `scripts/generate_icon.py`, `scripts/validate_assets.py`
 - `assets/launch.html`
 - `sce_sys/param.sfo`, `sce_sys/icon0.png`
 - `dist/Orbis-F-501/app0/index.html` و`dist/Orbis-F-501/sce_sys/{param.sfo,icon0.png}`؛ ويضاف `dist/Orbis-F-501/eboot.bin` عند نجاح إنشائه.
-- `dist/Orbis-F-501.gp4` إذا نجح إنشاء GP4.
-- ملف `.pkg` الذي ينشئه `PkgTool.Core` داخل `dist/` إذا نجح بناء الحزمة.
+- `dist/Orbis-F-501/Orbis-F-501.gp4` إذا نجح إنشاء GP4.
+- `dist/EP9000-ORBF00501_00-ORBISF5010000000.pkg` إذا نجح بناء الحزمة.
 - `eboot.bin` في جذر الـArtifact عند نجاح `create-fself`.
 
 ## النقل والتثبيت

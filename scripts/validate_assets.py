@@ -23,7 +23,8 @@ def main():
         key_start = key_offset + key
         key_end = data.index(b"\0", key_start)
         name = data[key_start:key_end].decode("ascii")
-        raw = data[value_offset:value_offset + size]
+        value_start = data_offset + value_offset
+        raw = data[value_start:value_start + size]
         fields[name] = raw.split(b"\0", 1)[0].decode("utf-8")
     assert fields.get("TITLE") == "Orbis F-501"
     assert fields.get("TITLE_ID") == "ORBF00501"

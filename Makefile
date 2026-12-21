@@ -6,12 +6,12 @@ DIST_DIR := dist
 APP_NAME := Orbis-F-501
 PACKAGE_DIR := $(DIST_DIR)/$(APP_NAME)
 TITLE_ID := ORBF00501
-CONTENT_ID := EP9000-ORBF00501_00-ORBISF501000000
+CONTENT_ID := EP9000-ORBF00501_00-ORBISF5010000000
 
 OO_PS4_TOOLCHAIN ?= $(OPENORBIS_TOOLCHAIN)
 CC := clang
 LD := ld.lld
-HOST_CC := $(if $(shell command -v cc),cc,$(if $(shell command -v gcc),gcc,clang))
+HOST_CC := cc
 TOOLCHAIN_BIN := $(OO_PS4_TOOLCHAIN)/bin/linux
 CREATE_FSELF := $(TOOLCHAIN_BIN)/create-fself
 CREATE_GP4 := $(TOOLCHAIN_BIN)/create-gp4
@@ -45,13 +45,15 @@ prepare:
 
 package: eboot
 	@rm -rf $(PACKAGE_DIR)
-	@mkdir -p $(PACKAGE_DIR)/sce_sys $(PACKAGE_DIR)/app0
+	@mkdir -p $(PACKAGE_DIR)/sce_sys/about $(PACKAGE_DIR)/sce_module $(PACKAGE_DIR)/app0
+	@mkdir -p $(PACKAGE_DIR)/assets/audio $(PACKAGE_DIR)/assets/fonts $(PACKAGE_DIR)/assets/images $(PACKAGE_DIR)/assets/misc $(PACKAGE_DIR)/assets/videos
 	@cp $(TARGET) $(PACKAGE_DIR)/eboot.bin
 	@cp sce_sys/param.sfo $(PACKAGE_DIR)/sce_sys/param.sfo
 	@cp sce_sys/icon0.png $(PACKAGE_DIR)/sce_sys/icon0.png
 	@cp assets/launch.html $(PACKAGE_DIR)/app0/index.html
-	cd $(PACKAGE_DIR) && $(CREATE_GP4) -out ../$(APP_NAME).gp4 --content-id=$(CONTENT_ID) --files "eboot.bin sce_sys/param.sfo sce_sys/icon0.png app0/index.html"
-	cd $(DIST_DIR) && $(PKG_TOOL) pkg_build $(APP_NAME).gp4 .
+	cd $(PACKAGE_DIR) && $(CREATE_GP4) -out $(APP_NAME).gp4 --content-id=$(CONTENT_ID) --files "eboot.bin sce_sys/param.sfo sce_sys/icon0.png app0/index.html"
+	@python3 scripts/ensure_gp4_dirs.py --gp4 $(PACKAGE_DIR)/$(APP_NAME).gp4
+	cd $(PACKAGE_DIR) && $(PKG_TOOL) pkg_build $(APP_NAME).gp4 ..
 
 verify:
 	@python3 scripts/validate_assets.py

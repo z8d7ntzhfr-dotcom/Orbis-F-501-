@@ -15,15 +15,29 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Download official OpenOrbis toolchain release
+        id: openorbis
+        continue-on-error: true
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz \
+            --output "$RUNNER_TEMP/openorbis-toolchain.tar.gz"
+          mkdir -p "$RUNNER_TEMP/openorbis"
+          tar -xzf "$RUNNER_TEMP/openorbis-toolchain.tar.gz" \
+            --strip-components=2 -C "$RUNNER_TEMP/openorbis"
+
       - name: Build with official OpenOrbis toolchain container
         id: ps4-build
         continue-on-error: true
         run: |
           docker run --rm \
+            --user 0 \
+            -e OO_PS4_TOOLCHAIN=/opt/openorbis \
             -v "$PWD:/workspace" \
+            -v "$RUNNER_TEMP/openorbis:/opt/openorbis:ro" \
             -w /workspace \
             openorbisofficial/toolchain:latest \
-            make package
+            bash -lc 'apt-get update -qq && apt-get install -y -qq python3 && make package'
 
       - name: Host syntax check
         if: always()
