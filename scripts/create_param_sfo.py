@@ -19,6 +19,8 @@ def main():
         ("ATTRIBUTE", 0x0404, 4, b"\0\0\0\0"),
         ("CATEGORY", 0x0204, 4, b"gd\0"),
         ("CONTENT_ID", 0x0204, 48, b"EP9000-ORBF00501_00-ORBISF5010000000\0"),
+        ("DOWNLOAD_DATA_SIZE", 0x0404, 4, b"\0\0\0\0"),
+        ("SYSTEM_VER", 0x0404, 4, b"\0\0\0\0"),
         ("TITLE", 0x0204, 128, b"Orbis F-501\0"),
         ("TITLE_ID", 0x0204, 16, b"ORBF00501\0"),
         ("VERSION", 0x0204, 8, b"01.00\0"),
