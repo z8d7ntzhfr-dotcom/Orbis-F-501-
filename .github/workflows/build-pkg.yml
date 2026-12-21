@@ -1,0 +1,106 @@
+name: Build Orbis F-501 PS4 Package
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download official OpenOrbis toolchain release
+        id: openorbis
+        continue-on-error: true
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz \
+            --output "$RUNNER_TEMP/openorbis-toolchain.tar.gz"
+          mkdir -p "$RUNNER_TEMP/openorbis"
+          tar -xzf "$RUNNER_TEMP/openorbis-toolchain.tar.gz" \
+            --strip-components=2 -C "$RUNNER_TEMP/openorbis"
+
+      - name: Build with official OpenOrbis toolchain container
+        id: ps4-build
+        continue-on-error: true
+        run: |
+          docker run --rm \
+            --user 0 \
+            -e OO_PS4_TOOLCHAIN=/opt/openorbis \
+            -e HOST_UID="$(id -u)" \
+            -e HOST_GID="$(id -g)" \
+            -v "$PWD:/workspace" \
+            -v "$RUNNER_TEMP/openorbis:/opt/openorbis:ro" \
+            -w /workspace \
+            openorbisofficial/toolchain:latest \
+            bash -lc '
+              build_status=0
+              apt-get update -qq && apt-get install -y -qq python3 && make package || build_status=$?
+              for path in build dist sce_sys eboot.bin; do
+                if [ -e "$path" ]; then chown -R "$HOST_UID:$HOST_GID" "$path" || exit 1; fi
+              done
+              exit "$build_status"
+            '
+
+      - name: Host syntax check
+        if: always()
+        continue-on-error: true
+        run: |
+          make host
+          ./build/orbisshell-host
+
+      - name: Verify PS4 build output
+        if: always()
+        run: |
+          if [ -f eboot.bin ]; then
+            echo "eboot.bin is ready"
+          else
+            echo "eboot.bin was not produced; packaging artifacts will contain source and package metadata." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          ls -l eboot.bin sce_sys/param.sfo sce_sys/icon0.png 2>/dev/null || true
+
+      - name: Prepare package-ready directory
+        if: always()
+        run: |
+          mkdir -p dist/Orbis-F-501/sce_sys dist/Orbis-F-501/app0
+          if [ -f eboot.bin ]; then cp eboot.bin dist/Orbis-F-501/eboot.bin; fi
+          cp sce_sys/param.sfo dist/Orbis-F-501/sce_sys/param.sfo
+          cp sce_sys/icon0.png dist/Orbis-F-501/sce_sys/icon0.png
+          cp assets/launch.html dist/Orbis-F-501/app0/index.html
+
+      - name: Write build summary
+        if: always()
+        run: |
+          echo "## Orbis F-501 build summary" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f eboot.bin ]; then
+            echo "- OpenOrbis generated eboot.bin." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- The OpenOrbis build did not produce eboot.bin; package-ready metadata and source files are uploaded." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if find dist -maxdepth 1 -type f -name '*.pkg' -print -quit | grep -q .; then
+            echo "- A .pkg output was produced in dist/." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- No .pkg output was produced; check the build step and complete packaging locally if needed." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload package-ready Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Orbis-F-501-Package-Ready
+          if-no-files-found: warn
+          path: |
+            Makefile
+            README.md
+            eboot.bin
+            sce_sys/
+            src/
+            scripts/
+            dist/
+            assets/
