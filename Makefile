@@ -1,0 +1,60 @@
+.PHONY: all eboot host package clean prepare verify
+
+TARGET := eboot.bin
+BUILD_DIR := build
+DIST_DIR := dist
+APP_NAME := Orbis-F-501
+PACKAGE_DIR := $(DIST_DIR)/$(APP_NAME)
+TITLE_ID := ORBF00501
+CONTENT_ID := EP9000-ORBF00501_00-ORBISF501000000
+
+OO_PS4_TOOLCHAIN ?= $(OPENORBIS_TOOLCHAIN)
+CC := clang
+LD := ld.lld
+HOST_CC := $(if $(shell command -v cc),cc,$(if $(shell command -v gcc),gcc,clang))
+TOOLCHAIN_BIN := $(OO_PS4_TOOLCHAIN)/bin/linux
+CREATE_FSELF := $(TOOLCHAIN_BIN)/create-fself
+CREATE_GP4 := $(TOOLCHAIN_BIN)/create-gp4
+PKG_TOOL := $(TOOLCHAIN_BIN)/PkgTool.Core
+
+CFLAGS := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -O2 -Wall -Wextra
+CFLAGS += -isysroot $(OO_PS4_TOOLCHAIN) -isystem $(OO_PS4_TOOLCHAIN)/include
+PS4_LDFLAGS := -m elf_x86_64 -pie --script $(OO_PS4_TOOLCHAIN)/link.x
+PS4_LDFLAGS += --eh-frame-hdr -L$(OO_PS4_TOOLCHAIN)/lib -lc -lkernel -lSceSystemService
+PS4_LDFLAGS += $(OO_PS4_TOOLCHAIN)/lib/crt1.o
+
+all: eboot
+
+eboot: prepare
+	@if [ -z "$(strip $(OO_PS4_TOOLCHAIN))" ]; then \
+		echo "ERROR: OO_PS4_TOOLCHAIN or OPENORBIS_TOOLCHAIN is required for PS4 builds."; \
+		exit 2; \
+	fi
+	@mkdir -p $(BUILD_DIR)
+	$(CC) $(CFLAGS) -c src/main.c -o $(BUILD_DIR)/main.o
+	$(LD) $(BUILD_DIR)/main.o -o $(BUILD_DIR)/$(APP_NAME).elf $(PS4_LDFLAGS)
+	$(CREATE_FSELF) -in=$(BUILD_DIR)/$(APP_NAME).elf -out=$(BUILD_DIR)/$(APP_NAME).oelf --eboot "$(TARGET)" --paid 0x3800000000000011
+
+host: prepare
+	$(HOST_CC) -DHOST_BUILD=1 -Wall -Wextra -Werror src/main.c -o $(BUILD_DIR)/orbisshell-host
+
+prepare:
+	@mkdir -p $(BUILD_DIR) $(DIST_DIR) $(PACKAGE_DIR)/sce_sys
+	@python3 scripts/generate_icon.py --output sce_sys/icon0.png
+	@python3 scripts/create_param_sfo.py --output sce_sys/param.sfo
+
+package: eboot
+	@rm -rf $(PACKAGE_DIR)
+	@mkdir -p $(PACKAGE_DIR)/sce_sys $(PACKAGE_DIR)/app0
+	@cp $(TARGET) $(PACKAGE_DIR)/eboot.bin
+	@cp sce_sys/param.sfo $(PACKAGE_DIR)/sce_sys/param.sfo
+	@cp sce_sys/icon0.png $(PACKAGE_DIR)/sce_sys/icon0.png
+	@cp assets/launch.html $(PACKAGE_DIR)/app0/index.html
+	cd $(PACKAGE_DIR) && $(CREATE_GP4) -out ../$(APP_NAME).gp4 --content-id=$(CONTENT_ID) --files "eboot.bin sce_sys/param.sfo sce_sys/icon0.png app0/index.html"
+	cd $(DIST_DIR) && $(PKG_TOOL) pkg_build $(APP_NAME).gp4 .
+
+verify:
+	@python3 scripts/validate_assets.py
+
+clean:
+	@rm -rf $(BUILD_DIR) $(DIST_DIR) $(TARGET)
